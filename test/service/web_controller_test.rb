@@ -23,6 +23,35 @@ class WebControllerTest < Minitest::Test
     assert_equal 400, last_response.status
   end
 
+  def test_sanitize_qrda_diagnosis_fields
+    patient_json = {
+      "dataElements" => [
+        {
+          "_type" => "QDM::Diagnosis",
+          "effectiveTime" => nil,
+          "status" => nil,
+          "prevalencePeriod" => { "low" => "2024-01-01T00:00:00Z" },
+          "authorDatetime" => "2024-01-02T00:00:00Z"
+        },
+        {
+          "_type" => "QDM::EncounterPerformed",
+          "effectiveTime" => "unchanged",
+          "status" => "performed"
+        }
+      ]
+    }
+
+    sanitized = sanitize_qrda_diagnosis_fields(patient_json)
+    diagnosis = sanitized["dataElements"].first
+
+    refute diagnosis.key?("effectiveTime")
+    refute diagnosis.key?("status")
+    assert_equal({ "low" => "2024-01-01T00:00:00Z" }, diagnosis["prevalencePeriod"])
+    assert_equal "2024-01-02T00:00:00Z", diagnosis["authorDatetime"]
+    assert_equal "unchanged", sanitized["dataElements"].last["effectiveTime"]
+    assert_equal "performed", sanitized["dataElements"].last["status"]
+  end
+
   def test_map_source_data_criteria
     criteria = {
       "oid" => "2.16.840.1.113762.1.4.1151.59",

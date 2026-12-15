@@ -181,8 +181,19 @@ def map_source_data_criteria(criteria)
   data_criteria
 end
 
+def sanitize_qrda_diagnosis_fields(patient_json)
+  Array(patient_json["dataElements"]).each do |data_element|
+    next unless data_element["_type"] == "QDM::Diagnosis"
+
+    data_element.delete("effectiveTime")
+    data_element.delete("status")
+  end
+  patient_json
+end
+
 def build_cqm_patient(idx, test_case)
-  qdm_patient = QDM::Patient.new(JSON.parse(test_case["json"]))
+  qdm_patient_json = sanitize_qrda_diagnosis_fields(JSON.parse(test_case["json"]))
+  qdm_patient = QDM::Patient.new(qdm_patient_json)
 
   patient = CQM::Patient.new
   patient[:id] = idx
